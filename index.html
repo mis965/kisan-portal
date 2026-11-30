@@ -3714,8 +3714,9 @@ function navTrack(prev, d) {
 }
 H.go = function (d) {
   var prev = S.page; navTrack(prev, d);
+  S.scr = S.scr || {}; if (prev) S.scr[prev] = window.scrollY || 0;   // remember where you were on the page you leave
   S.page = d.p; $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-p') === d.p); }); navApply(true); bnavSync(d.p); fabSync(d.p); fieldFabSync(d.p); S.anim = true; var n = $('#nav'); if (n) n.classList.remove('open');
-  clearTimeout(S.lt); S.lt = setTimeout(loader, 150); if (!d.pop) window.scrollTo(0, 0); Promise.resolve().then(function () { return PG[d.p](); }).then(function () { if (!S.warmed && S.role) { S.warmed = true; setTimeout(warm, 600); } }).catch(function (e) { if (e.code === 'AUTH') signOut(e.message); else if (S.page === d.p) main('<div class="msg e">' + esc(e.message) + '</div>'); });
+  clearTimeout(S.lt); S.lt = setTimeout(loader, 150); if (!d.pop) window.scrollTo(0, 0); Promise.resolve().then(function () { return PG[d.p](); }).then(function () { if (d.back && S.page === d.p && S.scr[d.p]) { var y = S.scr[d.p]; requestAnimationFrame(function () { window.scrollTo(0, y); }); } if (!S.warmed && S.role) { S.warmed = true; setTimeout(warm, 600); } }).catch(function (e) { if (e.code === 'AUTH') signOut(e.message); else if (S.page === d.p) main('<div class="msg e">' + esc(e.message) + '</div>'); });
 };
 function reload() { H.go({ p: S.page }); }
 /* ---------- month + year picker (used by every month switcher) ---------- */
@@ -6509,12 +6510,18 @@ window.klBack = function () {
     var nav = $('#nav'); if (nav && nav.classList.contains('open')) { nav.classList.remove('open'); return true; }
     var fb = $('#fab'); if (fb && fb.classList.contains('open')) { fb.classList.remove('open'); return true; }
     var home = S.role === 'emp' ? 'home' : 'dash';
+    /* Instagram style: back from a bottom-bar tab goes straight to Home */
+    var tabs = S.role === 'emp' ? ['att', 'apply', 'apps'] : ['aatt', 'aapps', 'emps', 'pay'];
+    if (tabs.indexOf(S.page) >= 0) { S.hist = []; H.go({ p: home, back: true }); return true; }
+    /* inner page (Payslips, Holidays, Leave Details...) -> the page you came from */
     var h = S.hist || [];
     while (h.length) {
       var p = h.pop();
       if (p && p !== S.page && PG[p]) { H.go({ p: p, back: true }); return true; }
     }
     if (S.page && S.page !== home) { H.go({ p: home, back: true }); return true; }
+    /* on Home: scroll to the top; the app then shows "Press back again to exit" */
+    if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
     return false;
   } catch (e) { return false; }
 };
