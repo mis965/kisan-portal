@@ -3398,21 +3398,13 @@ function hpush(st) { try { history.pushState(st, ''); } catch (e) { } }
 S.armed = false;
 function bkArm() { try { history.pushState({ k: 1 }, ''); S.armed = true; } catch (e) { } }
 document.addEventListener('click', function () { if (S.role && !S.armed) bkArm(); }, true);
-var lastBackWarn = 0;
 window.addEventListener('popstate', function () {
   S.armed = false;
   if (!S.role) return;
   var handled = false;
   try { handled = window.klBack ? window.klBack() : false; } catch (e) { }
   if (handled) { bkArm(); return; }
-  if (Date.now() - lastBackWarn < 2000) {      // second Back within 2 seconds: really exit
-    var br = getBridge();
-    if (br && br.exitApp) br.exitApp(); else history.back();
-    return;
-  }
-  lastBackWarn = Date.now();
   toast('Press back again to exit');
-  bkArm();                                     // keep the guard so the first Back never exits
 });
 
 /* ---------- modal ---------- */
@@ -3502,7 +3494,8 @@ function save() {
   try { localStorage.setItem('kl', s); } catch (e) { try { sessionStorage.setItem('kl', s); } catch (x) { } }
 }
 function signOut(msg) {
-  S.token = null; S.hist = []; S.fieldOn = false; FLD.actor = ''; FLD.picked = false; S.role = null; S.user = null; S.emps = []; S.df = {}; S.af = {}; S.page = null; S.allowed = null; AT.data = null; AT.cal = null; AT.uid = ''; AT.ph = {}; CAL.data = null; CAL.sel = ''; CAL.uid = ''; loggingOut = false; RC = {}; GEN++; S.warmed = false;
+  S.hist = [];
+  S.token = null; S.fieldOn = false; FLD.actor = ''; FLD.picked = false; S.role = null; S.user = null; S.emps = []; S.df = {}; S.af = {}; S.page = null; S.allowed = null; AT.data = null; AT.cal = null; AT.uid = ''; AT.ph = {}; CAL.data = null; CAL.sel = ''; CAL.uid = ''; loggingOut = false; RC = {}; GEN++; S.warmed = false;
   try { localStorage.removeItem('kl'); } catch (e) { }
   try { sessionStorage.removeItem('kl'); } catch (e) { }
   try { localStorage.removeItem('klc'); localStorage.removeItem('kla2'); } catch (e) { }
@@ -3519,6 +3512,7 @@ H.logout = function (d, b) {
   setTimeout(function () { loggingOut = false; signOut(); }, 400);
 };
 function begin(role, r) {
+  S.hist = [];
   RC = {}; GEN++; S.warmed = false;
   S.role = role; S.token = r.token; S.user = role === 'emp' ? r.user : r.admin; S.cfg = r.config || {}; save(); pcLoad(); attRestore(); shell();
   if (role === 'adm') A('listEmployees').then(function (l) { S.emps = l; }).catch(function () { });
@@ -3689,8 +3683,7 @@ function bnavSync(p) {
 function shell() {
   var nav = S.role === 'emp' ? EN : AN;
   $('#app').innerHTML = '<div class="top"><button class="burger" data-a="burger">&#9776;</button><div class="brand"><span class="blg">' + logoHtml() + '</span><span class="bnm">' + esc(CO) + '<small>' + (S.role === 'emp' ? 'Employee Portal' : 'Admin Portal') + '<span class="bu"> &middot; ' + esc(S.user && S.user.name) + '</span></small></span></div><div class="who"><button class="btn sm ghost rf" data-a="rfr" aria-label="Refresh">&#8635;</button><span class="nm">' + esc(S.user && S.user.name) + '</span><span class="chip">' + (S.role === 'emp' ? 'Employee' : 'Admin') + '</span><button class="btn sm ghost" data-a="logout">Sign out</button></div></div><div class="lay"><nav id="nav">' + navHtml(nav) + '<div class="sep so"></div><a class="so" data-a="logout">&#9211; Sign out</a></nav><main id="main"></main></div>' + bnavHtml() + fabHtml() + fieldFabHtml();
-   tellReady();
-  if (!S.armed) bkArm();
+  tellReady();
 }
 H.burger = function () { $('#nav').classList.toggle('open'); };
 H.rfr = function () { RC = {}; GEN++; reload(); };
@@ -3710,10 +3703,17 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   if (hiddenAt && Date.now() - hiddenAt > 180000) autoRefresh();   // only after being away 3+ minutes
 });
+/* ===== BACK BUTTON: remembers the tabs you opened (do not remove) ===== */
+S.hist = [];
+function navTrack(prev, d) {
+  if (d.back || !prev || prev === d.p) return;
+  var h = S.hist, i = d.keep ? -1 : h.lastIndexOf(d.p);
+  if (i >= 0) { h.length = i; return; }
+  h.push(prev);
+  if (h.length > 30) h.shift();
+}
 H.go = function (d) {
-  var prev = S.page;
-  S.hist = S.hist || [];
-  if (prev && prev !== d.p && !d.back) { S.hist.push(prev); if (S.hist.length > 30) S.hist.shift(); }
+  var prev = S.page; navTrack(prev, d);
   S.page = d.p; $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-p') === d.p); }); navApply(true); bnavSync(d.p); fabSync(d.p); fieldFabSync(d.p); S.anim = true; var n = $('#nav'); if (n) n.classList.remove('open');
   clearTimeout(S.lt); S.lt = setTimeout(loader, 150); if (!d.pop) window.scrollTo(0, 0); Promise.resolve().then(function () { return PG[d.p](); }).then(function () { if (!S.warmed && S.role) { S.warmed = true; setTimeout(warm, 600); } }).catch(function (e) { if (e.code === 'AUTH') signOut(e.message); else if (S.page === d.p) main('<div class="msg e">' + esc(e.message) + '</div>'); });
 };
@@ -4449,7 +4449,7 @@ H.atmOpen = function (d) {
   S.empTab = 'cal';
   CAL.uid = S.user ? String(S.user.id) : '';
   CAL.sel = d.d; CAL.month = d.d.slice(0, 7); CAL.jump = true;
-  H.go({ p: 'home' });
+  H.go({ p: 'home', keep: true });
   var n = 0, found = 0, t = setInterval(function () {
     n++;
     var box = document.getElementById('attCal');
@@ -4507,7 +4507,7 @@ H.submit = function (d, b) {
       if (f.size > S.cfg.maxUploadMb * 1024 * 1024) { rej(new Error('The file is larger than ' + S.cfg.maxUploadMb + ' MB.')); return; }
       var r = new FileReader(); r.onload = function () { res({ name: f.name, mime: f.type, data: String(r.result).split(',')[1] }); }; r.onerror = function () { rej(new Error('Could not read the file.')); }; r.readAsDataURL(f);
     }) : Promise.resolve(null);
-    return rd.then(function (file) { if (file) p.file = file; return E('submit', p); }).then(function (r) { toast(r.message); if (r.notify) bg('emp', 'notifyAdmin', { id: r.id }); dropPrefix('emp|');S.hist = S.hist.filter(function (x) { return x !== 'apply'; }); H.go({ p: 'apps' }); });
+    return rd.then(function (file) { if (file) p.file = file; return E('submit', p); }).then(function (r) { toast(r.message); if (r.notify) bg('emp', 'notifyAdmin', { id: r.id }); dropPrefix('emp|'); H.go({ p: 'apps' }); });
   });
 };
 PG.apps = function () {
@@ -6508,9 +6508,13 @@ window.klBack = function () {
     if (S.mo) { closeModal(); return true; }
     var nav = $('#nav'); if (nav && nav.classList.contains('open')) { nav.classList.remove('open'); return true; }
     var fb = $('#fab'); if (fb && fb.classList.contains('open')) { fb.classList.remove('open'); return true; }
-    if (S.hist && S.hist.length) { var pg = S.hist.pop(); H.go({ p: pg, back: true }); return true; }
     var home = S.role === 'emp' ? 'home' : 'dash';
-    if (S.page && S.page !== home) { H.go({ p: home }); return true; }
+    var h = S.hist || [];
+    while (h.length) {
+      var p = h.pop();
+      if (p && p !== S.page && PG[p]) { H.go({ p: p, back: true }); return true; }
+    }
+    if (S.page && S.page !== home) { H.go({ p: home, back: true }); return true; }
     return false;
   } catch (e) { return false; }
 };
