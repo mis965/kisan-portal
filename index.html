@@ -2678,7 +2678,7 @@ function attRestore() {
 var FAST = {};
 var RD = { 'emp|home': 1, 'emp|applications': 1, 'emp|holidays': 1, 'emp|myLeaves': 1, 'adm|dashboard': 1, 'adm|listEmployees': 1, 'adm|listApplications': 1, 'adm|balanceSummary': 1, 'adm|listUnauthorized': 1, 'adm|bonusList': 1, 'adm|listHolidays': 1, 'adm|listAdmins': 1, 'adm|attList': 1, 'adm|attPending': 1, 'adm|attRegister': 1, 'adm|payslipList': 1, 'adm|salaryStatement': 1, 'adm|salaryDues': 1, 'emp|payslip': 1, 'emp|wageTracker': 1, 'emp|payAccList': 1, 'emp|attMonth': 1,  'adm|attFlags': 1 };
 var SOFT = { 'emp|home': 1, 'emp|applications': 1, 'adm|dashboard': 1, 'adm|listEmployees': 1, 'adm|listApplications': 1, 'adm|balanceSummary': 1, 'adm|attList': 1, 'adm|attPending': 1, 'adm|attRegister': 1, 'adm|attFlags': 1, 'adm|payslipList': 1, 'adm|salaryStatement': 1, 'adm|salaryDues': 1, 'emp|payslip': 1, 'emp|wageTracker': 1, 'emp|payAccList': 1, 'emp|attMonth': 1 };
-var RO = { 'adm|attDetail': 1, 'adm|salaryStatementPdf': 1, 'adm|payslip': 1, 'adm|payslipPdf': 1, 'adm|payslipAccess': 1, 'adm|payAccGet': 1, 'emp|payslipPdf': 1, 'adm|attPhoto': 1, 'emp|attToday': 1, 'emp|attPhoto': 1, 'emp|attCheck': 1, 'emp|fldToday': 1, 'emp|fldPhoto': 1, 'emp|fldSelfie': 1, 'emp|fldFormInfo': 1, 'emp|fldVisitSave': 1, 'emp|fldOdo': 1, 'emp|preview': 1, 'emp|notifyAdmin': 1, 'emp|ackPolicy': 1, 'emp|logout': 1, 'adm|logout': 1, 'adm|me': 1, 'adm|getApplication': 1, 'adm|getDocument': 1, 'adm|ledger': 1, 'adm|keList': 1, 'adm|keProfile': 1, 'adm|binList': 1, 'adm|listLog': 1, 'adm|bonusRules': 1, 'adm|keMigrationPreview': 1, 'adm|suggestPenalty': 1, 'adm|notifyEmployee': 1, 'adm|advList': 1, 'emp|payAccAdvList': 1, 'adm|fldVisits': 1, 'adm|fldVisit': 1, 'adm|fldPhoto': 1, 'adm|fldTrips': 1, 'adm|fldReqGet': 1, 'adm|lateList': 1, 'adm|extraList': 1 };
+var RO = { 'adm|attDetail': 1, 'adm|salaryStatementPdf': 1, 'adm|payslip': 1, 'adm|payslipPdf': 1, 'adm|payslipAccess': 1, 'adm|payAccGet': 1, 'emp|payslipPdf': 1, 'adm|attPhoto': 1, 'emp|attToday': 1, 'emp|attPhoto': 1, 'emp|attCheck': 1, 'emp|fldToday': 1, 'emp|fldPhoto': 1, 'emp|fldSelfie': 1, 'emp|fldFormInfo': 1, 'emp|fldVisitSave': 1, 'emp|fldOdo': 1, 'emp|preview': 1, 'emp|notifyAdmin': 1, 'emp|ackPolicy': 1, 'emp|logout': 1, 'adm|logout': 1, 'adm|me': 1, 'adm|getApplication': 1, 'adm|getDocument': 1, 'adm|ledger': 1, 'adm|keList': 1, 'adm|keProfile': 1, 'adm|binList': 1, 'adm|listLog': 1, 'adm|bonusRules': 1, 'adm|keMigrationPreview': 1, 'adm|suggestPenalty': 1, 'adm|notifyEmployee': 1, 'adm|advList': 1, 'emp|payAccAdvList': 1, 'adm|fldVisits': 1, 'adm|fldVisit': 1, 'adm|fldPhoto': 1, 'adm|fldTrips': 1, 'adm|fldReqGet': 1, 'adm|lateList': 1, 'adm|extraList': 1, 'adm|empDocList': 1, 'adm|empDocGet': 1, 'adm|empDocUpload': 1, 'adm|empDocDelete': 1 };
 
 function ckey(k, p) {
   var q = {}, cy = new Date().getFullYear();
@@ -5377,7 +5377,7 @@ H.kfView = function (d, b) {
       var body = r.groups.map(function (g) {
         return '<h3 style="margin-top:14px">' + esc(g.title) + '</h3><div class="kv">' + g.fields.map(function (f) { return '<b>' + esc(f.label || f.h) + '</b><span>' + kfVal(f) + '</span>'; }).join('') + '</div>';
       }).join('');
-      modal('Employee details - ' + d.id, body, '<button class="btn gr" data-a="mclose">Close</button><button class="btn" data-a="kfEdit">Edit details</button>');
+      modal('Employee details - ' + d.id, body, '<button class="btn gr" data-a="mclose">Close</button><button class="btn gr" data-a="docOpen" data-id="' + esc(d.id) + '">Documents</button><button class="btn" data-a="kfEdit">Edit details</button>');
       document.querySelector('.md').style.maxWidth = '860px';
     });
   });
@@ -5525,6 +5525,86 @@ H.migOpen = function (d, b) {
 H.migDo = function (d, b) {
   ask('Change these employee IDs now? This renames the ID in all their LMS records. Their open sessions end and they log in again.', 'Yes, apply', '').then(function (y) {
     if (y) run(null, function () { return A('keMigrationApply', { confirm: true }).then(function (r) { closeModal(); toast(r.message); reload(); }); });
+  });
+};
+/* ======================= EMPLOYEE DOCUMENTS (Aadhaar / PAN / Passbook) ======================= */
+var ED = null, ED_MAX = 5 * 1024 * 1024;
+function edSize(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'; }
+function edDraw() {
+  var h = '<div class="msg w">Private ID documents. Only Admins can open them and every view is saved in the System Log. PDF, JPG or PNG, up to 5 MB each.</div>';
+  Object.keys(ED.types).forEach(function (k) {
+    var items = ED.list.filter(function (x) { return x.type === k; });
+    h += '<div class="card" style="margin:0 0 12px"><div class="at-top"><h3>' + esc(ED.types[k]) + '</h3><span class="at-date">' + items.length + ' file(s)</span></div>';
+    h += items.length ? items.map(function (x) {
+      return '<div class="mw-r"><div class="mw-c col"><b>' + esc(x.name) + '</b><span class="hint">' + esc(edSize(x.kb)) + ' &middot; ' + esc(x.at) + ' &middot; ' + esc(x.by) + '</span></div>' +
+        '<div class="rl-b"><button class="btn sm" data-a="docView" data-id="' + esc(x.id) + '">View</button>' +
+        (ED.owner ? '<button class="btn sm bad" data-a="docDel" data-id="' + esc(x.id) + '">Delete</button>' : '') + '</div></div>';
+    }).join('') : '<div class="hint">Nothing uploaded yet.</div>';
+    h += '<input type="file" id="edf_' + k + '" class="pn-file" accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf" data-ch="edPick" data-t="' + k + '">' +
+      '<label class="btn sm ghost pn-lb" for="edf_' + k + '" style="margin-top:8px">+ Upload ' + esc(ED.types[k]) + '</label></div>';
+  });
+  modal('Documents - ' + ED.name, h, '<button class="btn gr" data-a="mclose">Close</button>');
+}
+H.docOpen = function (d) {
+  modalLoading('Documents');
+  A('empDocList', { empId: d.id }).then(function (r) {
+    ED = { id: d.id, name: r.name, owner: r.owner, types: r.types, list: r.list, busy: false };
+    edDraw();
+  }).catch(function (e) { closeModal(); if (e.code === 'AUTH') signOut(e.message); else toast(e.message, true); });
+};
+CHG.edPick = function (el) {
+  var f = el.files && el.files[0], type = el.getAttribute('data-t');
+  if (!f || !ED || ED.busy) return;
+  var isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name), isImg = /^image\/(jpeg|png)$/.test(f.type);
+  if (!isPdf && !isImg) { toast('Only PDF, JPG or PNG files are allowed.', true); el.value = ''; return; }
+  if (f.size > 25 * 1024 * 1024) { toast('This file is too large.', true); el.value = ''; return; }
+  if (isPdf && f.size > ED_MAX) { toast('The PDF is larger than 5 MB.', true); el.value = ''; return; }
+  var rd = new FileReader();
+  rd.onerror = function () { toast('That file could not be read.', true); };
+  rd.onload = function () {
+    function send(b64, name) {
+      el.value = '';
+      ED.busy = true;
+      run(null, function () {
+        return A('empDocUpload', { empId: ED.id, type: type, file: { name: name, data: b64 }, requestId: 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) })
+          .then(function (r) { toast(r.message); return A('empDocList', { empId: ED.id }); })
+          .then(function (r) { ED.list = r.list; edDraw(); });
+      }).then(function () { if (ED) ED.busy = false; });
+    }
+    if (isPdf) { send(String(rd.result).split(',')[1], f.name); return; }
+    var im = new Image();            // photos are made smaller first, so the upload is quick and Drive space is saved
+    im.onerror = function () { toast('That photo could not be read.', true); };
+    im.onload = function () {
+      var k = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+      var u = c.toDataURL('image/jpeg', 0.82);
+      if (u.length > 6800000) { toast('The photo is too large. Please use a smaller one.', true); return; }
+      send(u.split(',')[1], f.name.replace(/\.\w+$/, '') + '.jpg');
+    };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+};
+H.docView = function (d, b) {
+  run(b, function () {
+    return A('empDocGet', { id: d.id }).then(function (r) {
+      if (/^image\//.test(r.mime)) {
+        modal(r.name, '<img alt="Document" style="width:100%;border-radius:8px;display:block" src="data:' + r.mime + ';base64,' + r.data + '">',
+          '<button class="btn gr" data-a="docBack">Back</button><button class="btn" data-a="docSave" data-n="' + esc(r.name) + '" data-m="' + esc(r.mime) + '">Download</button>');
+        S.docData = r.data;
+      } else { saveFile(r.name, r.mime, r.data); }
+    });
+  });
+};
+H.docSave = function (d) { if (S.docData) saveFile(d.n, d.m, S.docData); };
+H.docBack = function () { S.docData = null; if (ED) H.docOpen({ id: ED.id }); else closeModal(); };
+H.docDel = function (d) {
+  ask('Delete this document? The file goes to the Drive trash and cannot be restored from the portal.', 'Yes, delete', 'bad').then(function (y) {
+    if (!y) { if (ED) H.docOpen({ id: ED.id }); return; }
+    run(null, function () {
+      return A('empDocDelete', { id: d.id }).then(function (r) { toast(r.message); H.docOpen({ id: ED.id }); });
+    });
   });
 };
 function ini_(n) { return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase(); }
